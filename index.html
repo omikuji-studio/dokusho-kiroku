@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="読書きろく">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>よんだ本のきろく</title>
+<style>
+  :root {
+    --bg: #f7f5f0; --paper: #fffdf8; --ink: #222; --sub: #777; --line: #d8d3c8; --accent: #b08d57;
+    --note: #444;
+    --title-font: "Yu Mincho", "游明朝", "Hiragino Mincho ProN", serif;
+    --body-font: "Yu Gothic", "游ゴシック", "Hiragino Sans", sans-serif;
+    --num-font: Georgia, "Times New Roman", serif;
+    --radius: 0; --card-border: none; --track: .25em;
+  }
+  #shelf { display: none; } /* 暗い書斎版の本棚(12/9 不採用) */
+  .ornament { display: none; }
+  body.kids {
+    --bg: #fff6ea; --paper: #ffffff; --ink: #4a3f35; --sub: #8a7a6a; --line: #ecdcc4; --accent: #e08a6d;
+    --title-font: "UD Digi Kyokasho NK-R", "UD デジタル 教科書体 NK-R", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    --body-font: var(--title-font); --num-font: var(--title-font);
+    --radius: 16px; --card-border: 2px dashed #ecdcc4; --track: .05em;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body-font); }
+  body { padding-bottom: 90px; -webkit-tap-highlight-color: transparent; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 18px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 0 8px; }
+  .toprow { display: flex; justify-content: space-between; align-items: center; }
+  .brand { font-family: var(--num-font); letter-spacing: var(--track); font-size: 12px; }
+  body.kids .brand { font-size: 15px; color: var(--accent); }
+  .modebtn { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+  .big { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; border-bottom: 1px solid var(--ink); padding-bottom: 8px; }
+  body.kids .big { border-bottom: none; }
+  .big b { font-family: var(--num-font); font-size: 44px; font-weight: normal; line-height: 1; }
+  body.kids .big b { color: var(--accent); }
+  .big span { font-size: 12px; color: var(--sub); letter-spacing: var(--track); }
+  .goal { margin-top: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); padding: 10px 12px; cursor: pointer; }
+  .goal .gl { display: flex; justify-content: space-between; font-size: 13px; }
+  .goal .gl b { font-family: var(--num-font); font-weight: normal; font-size: 18px; }
+  .goal .gbar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .goal .gbar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .goal .gedit { font-size: 11px; color: var(--sub); text-decoration: underline; }
+  .goalchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .goalchips button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .goalchips button.on { border-color: var(--accent); color: var(--accent); }
+  .goal .gmsg { font-size: 12px; color: var(--sub); margin-top: 5px; }
+  .seg { display: flex; gap: 6px; }
+  .seg label { flex: 1; margin: 0; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; font-size: 13px; color: var(--ink); background: var(--bg); cursor: pointer; }
+  .seg input { display: none; }
+  .seg input:checked + span { font-weight: bold; }
+  .seg label:has(input:checked) { border-color: var(--accent); background: var(--paper); }
+  .isbnbtn { flex: 0 0 auto; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 9px 12px; font-size: 14px; }
+  .isbnmsg { font-size: 12px; color: var(--sub); margin-top: 4px; min-height: 1em; }
+  .wantbtn { margin-top: 8px; border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 999px; padding: 3px 12px; font-size: 12px; }
+  #stack { position: fixed; left: 0; right: 0; bottom: 0; height: 78vh; z-index: 0; pointer-events: none;
+           display: flex; justify-content: center; align-items: flex-end; opacity: .2; transition: opacity .3s; }
+  body.kids #stack { opacity: .3; }
+  body.kids .entry { background: rgba(255,255,255,.8); }
+  .bigstack { height: 300px; display: flex; justify-content: center; align-items: flex-end; margin: 6px 0 4px; }
+  .bigstack svg { height: 100%; max-width: 100%; }
+  .stacknum { text-align: center; font-family: var(--num-font); font-size: 13px; color: var(--sub); letter-spacing: var(--track); }
+  .stacknum b { font-size: 30px; font-weight: normal; color: var(--ink); margin: 0 6px; }
+  #stack svg { height: 100%; max-width: 90vw; }
+  header, main { position: relative; z-index: 1; }
+  .toast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.9); z-index: 20; opacity: 0; pointer-events: none;
+           background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px 26px; text-align: center;
+           box-shadow: 0 8px 30px rgba(0,0,0,.15); transition: all .35s; font-family: var(--title-font); }
+  .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .toast b { display: block; font-family: var(--num-font); font-size: 40px; font-weight: normal; color: var(--accent); }
+  .search { width: 100%; margin-top: 10px; padding: 9px 12px; border: 1px solid var(--line); background: var(--paper); border-radius: calc(var(--radius) + 4px); font-size: 14px; }
+
+  nav.tabs { display: flex; gap: 6px; margin-top: 10px; }
+  nav.tabs button { flex: 1; border: none; background: transparent; padding: 8px 0; font-size: 13px; color: var(--sub); border-bottom: 2px solid transparent; letter-spacing: var(--track); }
+  nav.tabs button.on { color: var(--ink); border-color: var(--ink); }
+  body.kids nav.tabs button.on { color: var(--accent); border-color: var(--accent); }
+
+  .month { margin: 22px 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
+  .month h2 { margin: 0; font-family: var(--num-font); font-weight: normal; font-size: 22px; letter-spacing: var(--track); }
+  body.kids .month h2 { font-size: 17px; background: #f6c9b8; color: #fff; padding: 2px 14px; border-radius: 999px; }
+  .month small { color: var(--sub); font-size: 11px; letter-spacing: var(--track); }
+
+  .entry { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  body.kids .entry { display: block; background: var(--paper); border: var(--card-border); border-radius: var(--radius); padding: 14px 16px; margin: 10px 0; }
+  .day { font-family: var(--num-font); font-size: 20px; line-height: 1; }
+  .day i { display: block; font-style: normal; font-size: 10px; color: var(--sub); letter-spacing: .15em; margin-top: 4px; }
+  body.kids .day { font-size: 13px; color: var(--accent); margin-bottom: 4px; }
+  body.kids .day i { display: inline; margin-left: 4px; }
+  .t { font-family: var(--title-font); font-size: 18px; font-weight: 600; letter-spacing: .04em; }
+  body.kids .t { font-weight: normal; }
+  .a { font-size: 12px; color: var(--sub); margin-top: 3px; }
+  .q { margin: 8px 0 0; padding-left: 10px; border-left: 3px solid var(--accent); font-family: var(--title-font); font-size: 14px; line-height: 1.7; }
+  .n { font-size: 13px; line-height: 1.8; margin-top: 6px; color: var(--note); }
+  body.kids .n { color: var(--ink); }
+  .tags { margin-top: 6px; font-size: 11px; color: var(--accent); letter-spacing: .08em; }
+  .badge { float: right; font-family: var(--num-font); font-size: 10px; letter-spacing: .15em; border: 1px solid var(--ink); padding: 1px 6px; }
+  body.kids .badge { border: 2px solid #f19b84; color: #f19b84; border-radius: 999px; font-size: 11px; letter-spacing: 0; }
+  .stars { color: #e2b04a; letter-spacing: 2px; font-size: 13px; }
+  .stars em { color: var(--line); font-style: normal; }
+  .empty { text-align: center; color: var(--sub); padding: 60px 10px; line-height: 2; font-size: 14px; }
+
+  .index-group h3 { font-family: var(--title-font); font-weight: normal; margin: 18px 0 4px; font-size: 15px; color: var(--accent); }
+  .index-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted var(--line); font-size: 14px; cursor: pointer; }
+  .index-row span { color: var(--sub); font-size: 11px; }
+
+  .sum-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+  .sum-card h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: var(--track); color: var(--sub); font-weight: normal; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 90px; }
+  .bars div { flex: 1; text-align: center; font-size: 10px; color: var(--sub); }
+  .bars div b { display: block; background: var(--accent); border-radius: 3px 3px 0 0; margin-bottom: 3px; opacity: .85; }
+  .chips span { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin: 3px; font-size: 12px; }
+
+  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; border: none; background: var(--ink); color: var(--bg); font-size: 30px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  body.kids .fab { background: var(--accent); color: #fff; }
+
+  dialog { border: none; padding: 0; width: min(560px, 100vw); max-height: 92vh; border-radius: 16px 16px 0 0; margin: auto auto 0; background: var(--paper); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  form { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  form h2 { margin: 0 0 12px; font-size: 16px; font-weight: normal; letter-spacing: var(--track); }
+  label { display: block; font-size: 12px; color: var(--sub); margin: 12px 0 4px; }
+  input[type=text], input[type=date], textarea, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 15px; }
+  textarea { min-height: 64px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); margin: 8px 0 0; }
+  .starpick button { border: none; background: none; font-size: 28px; color: var(--line); padding: 0 2px; }
+  .starpick button.on { color: #e2b04a; }
+  .btns { display: flex; gap: 8px; margin-top: 18px; }
+  .btns button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 15px; }
+  .btns .save { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  body.kids .btns .save { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btns .del { flex: 0 0 auto; color: #b44; }
+  .tools { margin-top: 26px; font-size: 12px; color: var(--sub); text-align: center; line-height: 2.2; }
+  .tools button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 12px; font-size: 12px; margin: 0 3px; }
+</style>
+</head>
+<body>
+<div id="shelf" aria-hidden="true"></div>
+<div id="stack" aria-hidden="true"></div>
+<div class="toast" id="toast"></div>
+<header><div class="wrap">
+  <div class="toprow">
+    <div class="brand" id="brand">READING LOG</div>
+    <button class="modebtn" id="modeBtn"></button>
+  </div>
+  <div class="big"><b id="yearNum"></b><span id="countText"></span></div>
+  <div class="goal" id="goalBox"></div>
+  <input class="search" id="search" type="search" placeholder="">
+  <nav class="tabs">
+    <button data-view="log" class="on" id="tabLog"></button>
+    <button data-view="want" id="tabWant"></button>
+    <button data-view="index" id="tabIndex"></button>
+    <button data-view="summary" id="tabSum"></button>
+  </nav>
+</div></header>
+
+<main class="wrap" id="main"></main>
+<button class="fab" id="addBtn" aria-label="記録する">＋</button>
+
+<dialog id="dlg"><form method="dialog" id="form">
+  <h2 id="formTitle"></h2>
+  <div class="seg" style="margin-bottom:4px">
+    <label><input type="radio" name="fStatus" value="read" checked><span id="lStRead"></span></label>
+    <label><input type="radio" name="fStatus" value="want"><span id="lStWant"></span></label>
+  </div>
+  <label id="lIsbn"></label>
+  <div class="row">
+    <input type="text" id="fIsbn" inputmode="numeric" placeholder="978…（本のうらの数字）">
+    <button type="button" class="isbnbtn" id="isbnBtn">さがす</button>
+    <button type="button" class="isbnbtn" id="scanBtn">📷 読む</button>
+  </div>
+  <div class="isbnmsg" id="isbnMsg"></div>
+  <video id="scanVideo" playsinline muted style="display:none;width:100%;border-radius:8px;margin-top:6px"></video>
+  <label id="lTitle"></label><input type="text" id="fTitle" required>
+  <label id="lAuthor"></label><input type="text" id="fAuthor">
+  <label id="lPub"></label><input type="text" id="fPub">
+  <div id="readOnly">
+  <label id="lDate"></label>
+  <div class="row"><input type="date" id="fDate"></div>
+  <div class="check"><input type="checkbox" id="fNoDay"><span id="lNoDay"></span></div>
+  <div class="row" id="monthRow" style="display:none;margin-top:6px">
+    <select id="fYear"></select><select id="fMonth"></select>
+  </div>
+  <label id="lHow"></label>
+  <div class="seg">
+    <label><input type="radio" name="fHow" value="first" checked><span id="lFirst"></span></label>
+    <label><input type="radio" name="fHow" value="again"><span id="lReread"></span></label>
+  </div>
+  <label id="lStars"></label>
+  <div class="starpick" id="starPick"></div>
+  <label id="lQuote"></label><textarea id="fQuote"></textarea>
+  </div>
+  <label id="lNote"></label><textarea id="fNote"></textarea>
+  <label id="lTags"></label><input type="text" id="fTags">
+  <div class="check" id="againRow"><input type="checkbox" id="fAgain"><span id="lAgain"></span></div>
+  <div class="btns">
+    <button type="button" class="del" id="delBtn">削除</button>
+    <button type="button" id="cancelBtn">やめる</button>
+    <button type="submit" class="save" id="saveBtn">保存</button>
+  </div>
+</form></dialog>
+
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script>
+const KEY = 'yondahon-kiroku-v1';
+const T = {
+  adult: {
+    brand: 'READING LOG', mode: 'こども用にする', count: (y,n)=>`${n} BOOK${n === 1 ? '' : 'S'} IN ${y}`,
+    search: '題名・著者・タグでさがす', tabs: ['きろく','読みたい','さくいん','まとめ'],
+    add: '本を記録する', edit: '記録を直す', title: '題名', author: '著者', pub: '出版社', isbn: 'ISBN（入れると題名などが自動で入ります）',
+    stRead: '読んだ', stWant: '読みたい',
+    date: '読んだ日', noDay: '日にちは覚えていない（月だけ／不明）', stars: '評価',
+    how: '読み方', first: 'はじめて読んだ', reread: 'もう一度（再読）',
+    quote: '心に残った一文', note: 'ひとこと', tags: 'タグ（スペース区切り）', again: 'また読みたい',
+    notePh: '例：昔読んだけど、こんな話だったんだ。',
+    badge: 'RE-READ', empty: 'まだ記録がありません。<br>右下の ＋ から、1冊目をどうぞ。<br>日にちを覚えていなくても大丈夫です。',
+    wantEmpty: '「いつか読みたい本」「昔の本をもう一度」を<br>ここにためておけます。<br>＋ から「読みたい」を選んでください。',
+    wantDone: '読んだ！',
+    goalSet: '今月の目標を決める（タップ）', goalAsk: '1か月に何冊読みたいですか？',
+    goalLine: (m,n,g) => `${m}月　<b>${n}</b> / ${g}冊`,
+    goalMsg: (n,g,left) => n === 0 ? `今月はまだ0冊。1冊目、何にしますか？` : n >= g ? `目標達成。いいペースです。` : `あと${left}冊。${left === 1 ? 'もうひと息。' : ''}`,
+    monthLabel: m => String(m).padStart(2,'0'), monthSub: n => `${n} BOOK${n === 1 ? '' : 'S'}`, unknown: '日付なし',
+    sumBars: '月ごとの冊数', sumTags: 'よく使ったタグ', sumBest: '★5の本', sumAgain: 'また読みたい本',
+  },
+  kids: {
+    brand: 'よんだ本のきろく', mode: 'おとな用にする', count: (y,n)=>`ねん　${n}さつ よんだよ`,
+    search: '本のなまえで さがす', tabs: ['きろく','よみたい','さくいん','まとめ'],
+    add: '本を かく', edit: 'きろくを なおす', title: '本のなまえ', author: 'かいた人', pub: 'しゅっぱんしゃ', isbn: 'ISBN（本のうらの すうじ。いれると じどうで はいるよ）',
+    stRead: 'よんだ', stWant: 'よみたい',
+    date: 'よんだ日', noDay: 'いつ よんだか わすれた', stars: 'おもしろかった度',
+    how: 'よみかた', first: 'はじめて よんだ', reread: 'もういちど よんだ',
+    quote: 'いちばん こころに のこったこと', note: 'ひとこと（だれに すすめたい？）', tags: 'タグ（れい：どうぶつ こわい）', again: 'また よみたい',
+    notePh: 'れい：さいごが びっくりした！',
+    badge: 'もういちど', empty: 'まだ きろくが ないよ。<br>みぎ下の ＋ を おして<br>よんだ本を かいてみよう！',
+    wantEmpty: 'としょかんで みつけた本、<br>こんど よみたい本を ここに かいておこう。',
+    wantDone: 'よんだ！',
+    goalSet: 'こんげつの もくひょうを きめる（タップ）', goalAsk: '1かげつに なんさつ よみたい？',
+    goalLine: (m,n,g) => `${m}がつ　<b>${n}</b> / ${g}さつ`,
+    goalMsg: (n,g,left) => n === 0 ? `まだ 0さつ。なにを よもうかな？` : n >= g ? `もくひょう たっせい！ すごい！` : `あと ${left}さつ！`,
+    monthLabel: m => `${m}がつ`, monthSub: n => `${n}さつ`, unknown: 'いつか わからない',
+    sumBars: 'つきごとの さっすう', sumTags: 'よく つかった タグ', sumBest: '★5つの本', sumAgain: 'また よみたい本',
+  }
+};
+const WD = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+let state = load();
+let view = 'log', editingId = null, pickStars = 0, goalEditing = false;
+const $ = id => document.getElementById(id);
+const t = () => T[state.mode];
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.books) return s; } catch(e) {}
+  return { mode: 'adult', books: [] };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sortKey = b => b.date || (b.year ? `${b.year}-${String(b.month||0).padStart(2,'0')}-00` : '0000');
+
+function applyMode() {
+  document.body.classList.toggle('kids', state.mode === 'kids');
+  document.querySelector('meta[name=theme-color]').content = state.mode === 'kids' ? '#fff6ea' : '#f7f5f0';
+  const x = t();
+  $('brand').textContent = x.brand; $('modeBtn').textContent = x.mode; $('search').placeholder = x.search;
+  [$('tabLog'), $('tabWant'), $('tabIndex'), $('tabSum')].forEach((b,i) => b.textContent = x.tabs[i]);
+  ['Isbn','Pub','Title','Author','Date','NoDay','Stars','Quote','Note','Tags','Again','How','First','Reread','StRead','StWant'].forEach(k => $('l'+k).textContent = x[k.charAt(0).toLowerCase()+k.slice(1)]);
+  $('fNote').placeholder = x.notePh;
+  render();
+}
+
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const isRead = b => b.status !== 'want';
+const readBooks = () => state.books.filter(isRead);
+
+function goalHtml() {
+  const x = t(), now = new Date(), ym = today().slice(0,7), m = now.getMonth() + 1;
+  const g = state.goal || 0;
+  if (!g || goalEditing) {
+    const kids = state.mode === 'kids';
+    return `<div class="gl"><span>${x.goalAsk}</span></div>
+      <div class="goalchips">${[1,2,3,4,5,10].map(n => `<button type="button" data-goal="${n}" class="${n === g ? 'on' : ''}">${n}${kids ? 'さつ' : '冊'}</button>`).join('')}
+      ${g ? `<button type="button" data-goal="0">${kids ? 'なし' : '目標なし'}</button>` : ''}</div>`;
+  }
+  const n = readBooks().filter(b => b.date && b.date.startsWith(ym)).length;
+  const left = Math.max(0, g - n);
+  return `<div class="gl"><span>${x.goalLine(m, n, g)}</span><span class="gedit">${state.mode === 'kids' ? 'かえる' : '変更'}</span></div>
+    <div class="gbar"><i style="width:${Math.min(100, n/g*100)}%"></i></div>
+    <div class="gmsg">${x.goalMsg(n, g, left)}</div>`;
+}
+
+function filtered(base) {
+  const q = $('search').value.trim().toLowerCase();
+  if (!q) return base;
+  return base.filter(b => [b.title,b.author,(b.tags||[]).join(' '),b.note,b.quote].join(' ').toLowerCase().includes(q));
+}
+
+function starsHtml(n) { return n ? `<span class="stars">${'★'.repeat(n)}<em>${'★'.repeat(5-n)}</em></span>` : ''; }
+
+function entryHtml(b) {
+  const x = t();
+  let day = '—', wd = '';
+  if (b.date) { const d = new Date(b.date+'T00:00'); day = String(d.getDate()).padStart(2,'0'); wd = WD[d.getDay()]; }
+  if (state.mode === 'kids') { day = b.date ? `${new Date(b.date+'T00:00').getDate()}にち` : 'いつか'; wd = ''; }
+  return `<div class="entry" data-id="${b.id}">
+    <div class="day">${day}<i>${wd}</i></div>
+    <div>
+      ${b.how === 'again' ? `<span class="badge">${x.badge}</span>` : ''}
+      <div class="t">${esc(b.title)}</div>
+      <div class="a">${esc(b.author)}${b.publisher ? `　${esc(b.publisher)}` : ''} ${starsHtml(b.stars)}${b.again ? ` <span style="color:var(--accent)">♡ ${x.again}</span>` : ''}</div>
+      ${b.quote ? `<p class="q">${esc(b.quote)}</p>` : ''}
+      ${b.note ? `<div class="n">${esc(b.note)}</div>` : ''}
+      ${b.tags && b.tags.length ? `<div class="tags">${b.tags.map(g=>'#'+esc(g)).join(' ')}</div>` : ''}
+    </div></div>`;
+}
+
+function render() {
+  const x = t(), year = new Date().getFullYear();
+  const thisYear = readBooks().filter(b => (b.date ? +b.date.slice(0,4) : b.year) === year).length;
+  $('yearNum').textContent = year;
+  $('countText').textContent = x.count(year, thisYear);
+  $('goalBox').innerHTML = goalHtml();
+  const stackSvg = drawStack();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  const list = filtered(readBooks());
+  const main = $('main');
+
+  if (view === 'want') {
+    const wants = filtered(state.books.filter(b => !isRead(b)));
+    main.innerHTML = (wants.length ? wants.map(b => `<div class="entry" data-id="${b.id}"><div class="day">♡</div><div>
+        <div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}</div>
+        ${b.note ? `<div class="n">${esc(b.note)}</div>` : ''}
+        <button class="wantbtn" data-done="${b.id}">${x.wantDone}</button></div></div>`).join('')
+      : `<div class="empty">${x.wantEmpty}</div>`) + toolsHtml();
+    return;
+  }
+  if (!readBooks().length) { main.innerHTML = `<div class="empty">${x.empty}</div>` + toolsHtml(); return; }
+
+  if (view === 'log') {
+    const groups = {};
+    [...list].sort((a,b) => sortKey(b).localeCompare(sortKey(a))).forEach(b => {
+      const y = b.date ? b.date.slice(0,4) : (b.year || ''), m = b.date ? +b.date.slice(5,7) : (b.month || 0);
+      const k = y && m ? `${y}-${m}` : (y ? `${y}-0` : 'none');
+      (groups[k] = groups[k] || { y, m, items: [] }).items.push(b);
+    });
+    main.innerHTML = Object.values(groups).map(g => `
+      <div class="month"><h2>${g.m ? x.monthLabel(g.m) : x.unknown}${g.y && g.y != year ? ` <small>${g.y}</small>` : ''}</h2><small>${x.monthSub(g.items.length)}</small></div>
+      ${g.items.map(entryHtml).join('')}`).join('') + toolsHtml();
+  }
+
+  if (view === 'index') {
+    const sorted = [...list].sort((a,b) => a.title.localeCompare(b.title, 'ja'));
+    const groups = {};
+    sorted.forEach(b => { const h = kanaHead(b.title); (groups[h] = groups[h] || []).push(b); });
+    main.innerHTML = Object.entries(groups).map(([h, items]) => `<div class="index-group"><h3>${h}</h3>
+      ${items.map(b => `<div class="index-row" data-id="${b.id}"><div>${esc(b.title)}</div><span>${esc(b.author)}</span></div>`).join('')}</div>`).join('') + toolsHtml();
+  }
+
+  if (view === 'summary') {
+    const yb = readBooks().filter(b => (b.date ? +b.date.slice(0,4) : b.year) === year);
+    const per = Array(12).fill(0); yb.forEach(b => { const m = b.date ? +b.date.slice(5,7) : b.month; if (m) per[m-1]++; });
+    const max = Math.max(1, ...per);
+    const tagCount = {}; yb.forEach(b => (b.tags||[]).forEach(g => tagCount[g] = (tagCount[g]||0)+1));
+    const topTags = Object.entries(tagCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    const best = yb.filter(b => b.stars === 5), again = readBooks().filter(b => b.again);
+    const listOf = arr => arr.length ? arr.map(b => `<div class="index-row" data-id="${b.id}"><div>${esc(b.title)}</div><span>${esc(b.author)}</span></div>`).join('') : '<div class="a">—</div>';
+    const total = readBooks().length;
+    main.innerHTML = `
+      <div class="sum-card"><h3>${state.mode === 'kids' ? 'つみあがった本' : 'これまでに積み上げた本'}</h3>
+        <div class="bigstack">${stackSvg}</div>
+        <div class="stacknum">${state.mode === 'kids' ? `ぜんぶで<b>${total}</b>さつ` : `TOTAL<b>${total}</b>BOOKS`}</div></div>
+      <div class="sum-card"><h3>${x.sumBars}（${year}）</h3><div class="bars">${per.map((n,i)=>`<div><b style="height:${n/max*70}px"></b>${n||''}<br>${i+1}</div>`).join('')}</div></div>
+      <div class="sum-card"><h3>${x.sumTags}</h3><div class="chips">${topTags.map(([g,n])=>`<span>#${esc(g)} ${n}</span>`).join('') || '—'}</div></div>
+      <div class="sum-card"><h3>${x.sumBest}</h3>${listOf(best)}</div>
+      <div class="sum-card"><h3>${x.sumAgain}</h3>${listOf(again)}</div>` + toolsHtml();
+  }
+}
+
+function kanaHead(s) {
+  const c = (s || '?').trim().charAt(0);
+  const kata = c.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+  const rows = ['あいうえおぁぃぅぇぉ','かきくけこがぎぐげご','さしすせそざじずぜぞ','たちつてとだぢづでどっ','なにぬねの','はひふへほばびぶべぼぱぴぷぺぽ','まみむめも','やゆよゃゅょ','らりるれろ','わをん'];
+  const heads = ['あ','か','さ','た','な','は','ま','や','ら','わ'];
+  for (let i = 0; i < rows.length; i++) if (rows[i].includes(kata)) return heads[i] + (state.mode === 'kids' ? '' : ' 行');
+  if (/[a-zA-Z0-9]/.test(c)) return 'A–Z・数字';
+  return state.mode === 'kids' ? 'かんじ・そのほか' : '漢字・その他';
+}
+
+function toolsHtml() {
+  return `<div class="ornament">❦ ❦ ❦</div><div class="tools">データはこのスマホの中だけに保存されます。<br>
+    <button onclick="exportData()">バックアップを保存</button><button onclick="$('importFile').click()">バックアップから戻す</button></div>`;
+}
+
+function setStatus(s) {
+  document.querySelector(`input[name=fStatus][value=${s}]`).checked = true;
+  $('readOnly').style.display = s === 'want' ? 'none' : '';
+  $('againRow').style.display = s === 'want' ? 'none' : '';
+}
+function openForm(id, markRead) {
+  editingId = id || null;
+  const b = id ? state.books.find(x => x.id === id) : {};
+  const status = markRead ? 'read' : (b.status || 'read');
+  $('formTitle').textContent = id ? t().edit : t().add;
+  $('fTitle').value = b.title || ''; $('fAuthor').value = b.author || '';
+  $('fPub').value = b.publisher || ''; $('fIsbn').value = b.isbn || ''; $('isbnMsg').textContent = '';
+  const fresh = !b.date && !b.year;
+  $('fDate').value = b.date || (fresh ? today() : '');
+  $('fNoDay').checked = !fresh && !b.date;
+  document.querySelector(`input[name=fHow][value=${b.how === 'again' ? 'again' : 'first'}]`).checked = true;
+  setStatus(status);
+  $('fYear').value = b.year || new Date().getFullYear(); $('fMonth').value = b.month || 0;
+  $('fQuote').value = b.quote || ''; $('fNote').value = b.note || '';
+  $('fTags').value = (b.tags || []).join(' '); $('fAgain').checked = !!b.again;
+  pickStars = b.stars || 0; drawStars(); toggleNoDay();
+  $('delBtn').style.display = id ? '' : 'none';
+  $('dlg').showModal();
+}
+function drawStars() {
+  $('starPick').innerHTML = [1,2,3,4,5].map(n => `<button type="button" class="${n<=pickStars?'on':''}" data-n="${n}">★</button>`).join('');
+}
+function toggleNoDay() { const on = $('fNoDay').checked; $('fDate').disabled = on; $('monthRow').style.display = on ? 'flex' : 'none'; }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `よんだ本のきろく_${today()}.json`; a.click();
+}
+
+// --- 読んだ本の数だけ積み重なる本の絵 ---
+function hashNum(s, salt) {
+  let h = 2166136261 ^ Math.imul(salt + 1, 0x9e3779b1);
+  for (const c of String(s) + '#' + salt) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+const PALETTE = {
+  adult: ['#a9825a', '#7f9184', '#8a9bb0', '#b07c6e', '#9c8a5e', '#6f806c', '#c2a27a', '#8a7a96'],
+  kids:  ['#f6a98f', '#8fcfb3', '#f7cd6e', '#9dbbe8', '#e3a6d6', '#f39c7a', '#a9d98a', '#c9b3f0'],
+};
+function drawStack() {
+  const books = readBooks().slice().sort((a,b) => sortKey(a).localeCompare(sortKey(b)) || a.id.localeCompare(b.id));
+  const kids = state.mode === 'kids', pal = PALETTE[state.mode];
+  const W = 240, cx = W / 2;
+  let y = 0; const parts = [];
+  books.forEach((b, i) => {
+    const r1 = hashNum(b.id, 1), r2 = hashNum(b.id, 2), r3 = hashNum(b.id, 3), r4 = hashNum(b.id, 4);
+    const h = 10 + Math.round(r1 * 7), w = 120 + Math.round(r2 * 70);
+    const x = cx - w / 2 + (r3 - .5) * 22, rot = (r4 - .5) * 5;
+    const col = pal[Math.floor(hashNum(b.id, 5) * pal.length)];
+    y += h;
+    parts.push({ y, h, w, x, rot, col, b });
+  });
+  const H = Math.max(y + 10, 200);
+  const svg = parts.map(p => {
+    const top = H - p.y, rx = kids ? 4 : 1;
+    const band = p.b.how === 'again' ? `<rect x="${p.x + p.w*0.12}" y="${top}" width="5" height="${p.h}" fill="#fff" opacity=".6"/>` : '';
+    const star = p.b.stars === 5 ? `<circle cx="${p.x + p.w - 14}" cy="${top + p.h/2}" r="${Math.min(3.2, p.h/3)}" fill="#fff" opacity=".8"/>` : '';
+    const gold = kids ? '' : `
+      <rect x="${p.x + 9}" y="${top + 1}" width="1.6" height="${p.h - 3}" fill="#d9b46a"/>
+      <rect x="${p.x + 13}" y="${top + 1}" width="0.8" height="${p.h - 3}" fill="#d9b46a"/>
+      <rect x="${p.x + p.w - 11}" y="${top + 1}" width="1.6" height="${p.h - 3}" fill="#d9b46a"/>
+      <rect x="${p.x + p.w - 15}" y="${top + 1}" width="0.8" height="${p.h - 3}" fill="#d9b46a"/>
+      <rect x="${p.x + p.w/2 - 18}" y="${top + p.h/2 - 2}" width="36" height="3" rx="1" fill="#d9b46a" opacity=".55"/>`;
+    return `<g transform="rotate(${p.rot.toFixed(2)} ${cx} ${top + p.h/2})">
+      <rect x="${p.x}" y="${top}" width="${p.w}" height="${p.h - 1}" rx="${rx}" fill="${p.col}"/>
+      <rect x="${p.x + 6}" y="${top + 2}" width="${p.w - 12}" height="1" fill="#fff" opacity="${kids ? .35 : .12}"/>${gold}${band}${star}</g>`;
+  }).join('');
+  const out = parts.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet">${svg}</svg>` : '';
+  $('stack').innerHTML = view === 'summary' ? '' : out;
+  return out;
+}
+// 大人用の背景: うっすら見える古い本棚(一度だけ描く)
+function drawShelf() {
+  const W = 400, rowH = 120, rows = 8, cols = [];
+  let s = '';
+  for (let r = 0; r < rows; r++) {
+    const base = (r + 1) * rowH;
+    let x = 6;
+    while (x < W - 10) {
+      const seed = r * 100 + x;
+      const w = 9 + Math.floor(hashNum('s' + seed, 7) * 14);
+      const h = 62 + Math.floor(hashNum('s' + seed, 8) * 44);
+      const lean = hashNum('s' + seed, 9) > .93;
+      const col = PALETTE.adult[Math.floor(hashNum('s' + seed, 10) * PALETTE.adult.length)];
+      s += `<g ${lean ? `transform="rotate(8 ${x} ${base})"` : ''}><rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${col}"/>
+        <rect x="${x}" y="${base - h + 8}" width="${w}" height="1.5" fill="#d9b46a"/><rect x="${x}" y="${base - 12}" width="${w}" height="1.5" fill="#d9b46a"/></g>`;
+      x += w + (lean ? 8 : 1);
+    }
+    s += `<rect x="0" y="${base}" width="${W}" height="9" fill="#5a3b24"/><rect x="0" y="${base}" width="${W}" height="2" fill="#8a6a45"/>`;
+  }
+  $('shelf').innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${W} ${rows * rowH + 9}" preserveAspectRatio="xMidYMin slice">${s}</svg>`;
+}
+
+function celebrate(n) {
+  const x = t(), el = $('toast');
+  el.innerHTML = state.mode === 'kids' ? `<b>${n}</b>さつ つみあがったよ！` : `<b>${n}</b>冊、積み上がりました`;
+  el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// --- ISBN → 題名・著者・出版社（openBD、なければGoogle Books） ---
+function cleanAuthor(a) {
+  return String(a || '').split(/\s+/).map(p => p.replace(/,?\d{3,4}-(\d{3,4})?/g, '').replace(/,/g, '').replace(/\[.*?\]/g, '')).filter(Boolean).join('・');
+}
+async function lookupIsbn() {
+  const isbn = $('fIsbn').value.replace(/[^0-9X]/gi, '');
+  const msg = $('isbnMsg');
+  if (isbn.length !== 13 && isbn.length !== 10) { msg.textContent = '10けたか13けたの数字を入れてください'; return; }
+  msg.textContent = 'さがしています…';
+  try {
+    let info = null;
+    const r = await fetch('https://api.openbd.jp/v1/get?isbn=' + isbn);
+    const j = await r.json();
+    if (j && j[0] && j[0].summary) { const s = j[0].summary; info = { title: s.title, author: cleanAuthor(s.author), publisher: s.publisher }; }
+    if (!info) {
+      const g = await (await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn)).json();
+      const v = g.items && g.items[0] && g.items[0].volumeInfo;
+      if (v) info = { title: v.title, author: (v.authors || []).join('・'), publisher: v.publisher || '' };
+    }
+    if (!info) { msg.textContent = '見つかりませんでした。題名を手で入れてください'; return; }
+    $('fTitle').value = info.title || $('fTitle').value;
+    $('fAuthor').value = info.author || $('fAuthor').value;
+    $('fPub').value = info.publisher || $('fPub').value;
+    msg.textContent = '入りました ✓';
+  } catch (e) { msg.textContent = 'つながりませんでした。電波を確認してください'; }
+}
+// カメラでバーコードを読む（対応しているスマホのみ。Androidのchromeなど）
+let scanStream = null;
+async function startScan() {
+  const video = $('scanVideo');
+  if (scanStream) { stopScan(); return; }
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
+    $('isbnMsg').textContent = 'この機種ではまだカメラで読めません。本のうらの「978…」の数字を入れて「さがす」を押してください';
+    return;
+  }
+  try {
+    const det = new BarcodeDetector({ formats: ['ean_13'] });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = scanStream; video.style.display = 'block'; await video.play();
+    $('isbnMsg').textContent = '978 から始まるバーコードを写してください';
+    const tick = async () => {
+      if (!scanStream) return;
+      const codes = await det.detect(video).catch(() => []);
+      const hit = codes.find(c => /^97[89]\d{10}$/.test(c.rawValue));
+      if (hit) { $('fIsbn').value = hit.rawValue; stopScan(); lookupIsbn(); return; }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { $('isbnMsg').textContent = 'カメラが使えませんでした。数字を手で入れてください'; stopScan(); }
+}
+function stopScan() {
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+  scanStream = null; $('scanVideo').style.display = 'none';
+}
+$('isbnBtn').onclick = lookupIsbn;
+$('scanBtn').onclick = startScan;
+$('dlg').addEventListener('close', stopScan);
+
+// --- events ---
+(function init() {
+  const y = new Date().getFullYear();
+  $('fYear').innerHTML = Array.from({length: 15}, (_, i) => `<option value="${y-i}">${y-i}年</option>`).join('');
+  $('fMonth').innerHTML = `<option value="0">月も不明</option>` + Array.from({length: 12}, (_, i) => `<option value="${i+1}">${i+1}月ごろ</option>`).join('');
+})();
+$('modeBtn').onclick = () => { state.mode = state.mode === 'kids' ? 'adult' : 'kids'; save(); applyMode(); };
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { view = b.dataset.view; render(); window.scrollTo(0,0); });
+$('search').oninput = render;
+$('addBtn').onclick = () => openForm();
+$('main').addEventListener('click', e => {
+  if (e.target.dataset.done) { openForm(e.target.dataset.done, true); return; }
+  const el = e.target.closest('[data-id]'); if (el) openForm(el.dataset.id);
+});
+document.querySelectorAll('input[name=fStatus]').forEach(r => r.onchange = () => setStatus(r.value));
+$('goalBox').onclick = e => {
+  const b = e.target.closest('[data-goal]');
+  if (b) { state.goal = +b.dataset.goal; goalEditing = false; save(); render(); return; }
+  if (state.goal && !goalEditing) { goalEditing = true; render(); }
+};
+$('starPick').onclick = e => { const n = +e.target.dataset.n; if (n) { pickStars = pickStars === n ? 0 : n; drawStars(); } };
+$('fNoDay').onchange = toggleNoDay;
+$('cancelBtn').onclick = () => $('dlg').close();
+$('delBtn').onclick = () => {
+  if (!confirm('この記録を削除しますか？')) return;
+  state.books = state.books.filter(b => b.id !== editingId); save(); $('dlg').close(); render();
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const status = document.querySelector('input[name=fStatus]:checked').value;
+  const want = status === 'want';
+  const noDay = $('fNoDay').checked;
+  const rec = {
+    id: editingId || Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    status, title: $('fTitle').value.trim(), author: $('fAuthor').value.trim(),
+    publisher: $('fPub').value.trim(), isbn: $('fIsbn').value.replace(/[^0-9X]/gi, ''),
+    date: want || noDay ? '' : $('fDate').value,
+    year: !want && noDay ? +$('fYear').value : null, month: !want && noDay ? +$('fMonth').value : null,
+    how: want ? '' : document.querySelector('input[name=fHow]:checked').value,
+    stars: want ? 0 : pickStars, quote: want ? '' : $('fQuote').value.trim(), note: $('fNote').value.trim(),
+    tags: $('fTags').value.split(/[\s　,、#＃]+/).filter(Boolean), again: !want && $('fAgain').checked,
+  };
+  if (!rec.title) return;
+  const before = readBooks().length;
+  if (editingId) state.books = state.books.map(b => b.id === editingId ? rec : b); else state.books.push(rec);
+  save(); $('dlg').close(); render();
+  const after = readBooks().length;
+  if (after > before && (after === 1 || after === 5 || after % 10 === 0)) celebrate(after);
+};
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data.books)) throw 0;
+    if (!confirm(`${data.books.length}冊の記録で上書きします。よろしいですか？`)) return;
+    state = { mode: data.mode || state.mode, goal: data.goal || 0, books: data.books }; save(); applyMode();
+  } catch(_) { alert('このファイルは読みこめませんでした。'); }
+  e.target.value = '';
+};
+drawShelf();
+applyMode();
+</script>
+</body>
+</html>
